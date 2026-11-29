@@ -47,7 +47,9 @@ async function main() {
 
     let selectedCurrency = 'INR';
     let checkout, verified = false, rejectVerify = false, refreshes = 0, providerOpened = 0;
-    const posts = [], notices = [], button = {style:{}}, label = {}, notice = {};
+    const posts = [], notices = [], buttonClasses = new Set(['cursor-not-allowed']);
+    const button = {classList:{contains:name=>buttonClasses.has(name),toggle:(name,force)=>force?buttonClasses.add(name):buttonClasses.delete(name)}};
+    const label = {}, notice = {};
     const window = {
         wingmanCurrency: { getCurrency: () => selectedCurrency },
         currentSupabaseSession: { access_token: 'fixture' }, getApiBase: () => 'https://backend.example',
@@ -71,13 +73,13 @@ async function main() {
     global.window = window; global.document = document; global.fetch = fetch;
     require('../payments-client.js');
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(button.disabled,false); assert.equal(button.style.cursor,'pointer'); assert(notice.textContent.includes('no real money'));
+    assert.equal(button.disabled,false); assert(button.classList.contains('cursor-pointer')); assert(!button.classList.contains('cursor-not-allowed')); assert(notice.textContent.includes('no real money'));
     selectedCurrency = 'USD'; window.wingmanPayments.sync();
-    assert.equal(button.disabled,true); assert.equal(button.style.cursor,'not-allowed'); assert(label.textContent.includes('choose INR'));
+    assert.equal(button.disabled,true); assert(button.classList.contains('cursor-not-allowed')); assert(!button.classList.contains('cursor-pointer')); assert(label.textContent.includes('choose INR'));
     await window.wingmanPayments.purchase();
     assert.equal(posts.length,0); assert.equal(providerOpened,0);
     assert(notices.some(text => text.includes('USD prices are for display only')));
-    selectedCurrency = 'INR'; window.wingmanPayments.sync(); assert.equal(button.disabled,false); assert.equal(button.style.cursor,'pointer');
+    selectedCurrency = 'INR'; window.wingmanPayments.sync(); assert.equal(button.disabled,false); assert(button.classList.contains('cursor-pointer')); assert(!button.classList.contains('cursor-not-allowed'));
     await window.wingmanPayments.purchase();
     assert.equal(providerOpened,1); assert.equal(refreshes,0); assert.deepEqual(posts[0].body,{planId:'starter',currency:'INR'});
     checkout.modal.ondismiss(); assert.equal(button.disabled,false); assert.equal(refreshes,0);
