@@ -216,38 +216,25 @@ async function runPricingTests() {
     // SECTION D: MARKUP & ACCESSIBILITY AUDIT
     // -------------------------------------------------------------
     console.log('\n--- D. MARKUP & ACCESSIBILITY AUDIT ---');
-    test('index.html contains accessible segmented currency selector', () => {
+    test('index.html pricing displays INR plans without a USD selector', () => {
         assert.ok(indexHtmlContent.includes('id="pricingCurrencySelectorWrapper"'));
-        assert.ok(indexHtmlContent.includes('role="group"'));
-        assert.ok(indexHtmlContent.includes('aria-label="Display currency"'));
-        assert.ok(indexHtmlContent.includes('data-currency="USD"'));
-        assert.ok(indexHtmlContent.includes('data-currency="INR"'));
-        assert.ok(indexHtmlContent.includes('aria-label="USD — US Dollar"'));
-        assert.ok(indexHtmlContent.includes('aria-label="INR — Indian Rupee"'));
-        const usdButton = indexHtmlContent.match(/<button\b(?=[^>]*data-currency="USD")[^>]*>/);
-        assert.ok(usdButton, 'USD selector button must exist');
-        assert.doesNotMatch(usdButton[0], /\bhidden\b|display\s*:\s*none/i, 'USD selector must be visible');
-        assert.match(sharedStylesContent, /\.currency-toggle-btn\s*:\s*focus-visible/);
-        assert.match(sharedStylesContent, /\.currency-toggle-btn\s*\{[^}]*min-height/s);
+        assert.ok(indexHtmlContent.includes('id="pricingCurrencyDisclosure"'));
+        assert.doesNotMatch(indexHtmlContent, /data-currency="USD"|\$4\.99|\$9\.99|\$19\.99|\$49\.99/);
+        assert.match(indexHtmlContent, /Plans are displayed in INR only/);
     });
 
-    test('app.html contains accessible segmented currency selector in modal header', () => {
+    test('app.html pricing displays INR plans without a USD selector', () => {
         assert.ok(appHtmlContent.includes('id="appPricingCurrencySelectorWrapper"'));
-        assert.ok(appHtmlContent.includes('data-currency="USD"'));
-        assert.ok(appHtmlContent.includes('data-currency="INR"'));
-        const usdButton = appHtmlContent.match(/<button\b(?=[^>]*data-currency="USD")[^>]*>/);
-        assert.ok(usdButton, 'USD selector button must exist');
-        assert.doesNotMatch(usdButton[0], /\bhidden\b|display\s*:\s*none/i, 'USD selector must be visible');
-        assert.match(sharedStylesContent, /\.currency-toggle-btn\s*:\s*focus-visible/);
+        assert.ok(appHtmlContent.includes('id="appPricingCurrencyDisclosure"'));
+        assert.doesNotMatch(appHtmlContent, /data-currency="USD"|\$4\.99|\$9\.99|\$19\.99|\$49\.99/);
+        assert.match(appHtmlContent, /Explore one-time INR credit packs/);
     });
 
-    test('Display currency is independent from the INR-only checkout currency', () => {
-        assert.ok(!indexHtmlContent.includes('data-purchase-currency="INR"'), 'landing body must not pin display currency to INR');
-        assert.ok(!appHtmlContent.includes('data-purchase-currency="INR"'), 'app body must not pin display currency to INR');
-        assert.ok(!configJsContent.includes("document.body.getAttribute('data-purchase-currency')"), 'currency selection must not force display to checkout currency');
-        assert.ok(configJsContent.includes('wingman_setting_currency'));
+    test('Plan display remains INR-only even when a URL or saved preference requests USD', () => {
+        assert.match(configJsContent, /var SUPPORTED_CURRENCIES = \['INR'\]/);
+        assert.match(configJsContent, /function canonicalize\(curr\)\s*\{\s*\/\/ Old saved preferences or shared URLs must not switch plans to USD\.\s*return DEFAULT_CURRENCY;/);
+        assert.doesNotMatch(configJsContent, /safeGetStorage\(STORAGE_KEY\)|safeSetStorage\(STORAGE_KEY/);
     });
-
     test('Pricing cards in index.html have structured data-plan and data-price-role attributes', () => {
         assert.ok(indexHtmlContent.includes('data-plan="starter" data-price-role="sale"'));
         assert.ok(indexHtmlContent.includes('data-plan="starter" data-price-role="per-credit"'));

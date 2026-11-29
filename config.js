@@ -668,9 +668,8 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
  * WINGMAN CLIENT-SIDE PRICING DISPLAY
  * -------------------------------------------------------------------------
  * - Default: 'INR'
- * - INR is the only checkout currency; USD is a fixed display-only catalog
+ * - Plans are displayed in INR only
  * - Razorpay collection remains INR-only
- * - Persistence: localStorage['wingman_setting_currency'] (safe fail-soft)
  * - Single source of truth for presentation across index.html & app.html
  */
 (function () {
@@ -684,53 +683,17 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
     if (!pricingSource || !pricingSource.PRICING_CATALOG) {
         throw new Error('The authoritative Wingman pricing catalog did not load.');
     }
-    var STORAGE_KEY = pricingSource.STORAGE_KEY;
-    var DEFAULT_CURRENCY = pricingSource.DEFAULT_CURRENCY;
-    var SUPPORTED_CURRENCIES = pricingSource.SUPPORTED_CURRENCIES;
+    var DEFAULT_CURRENCY = 'INR';
+    var SUPPORTED_CURRENCIES = ['INR'];
     var PRICING_CATALOG = pricingSource.PRICING_CATALOG;
-    // Fixed USD presentation values are client-only; backend checkout amounts stay INR-authoritative.
-    var USD_DISPLAY_PRICES = {
-        starter: { displayAmountMinor: 499, regularMinor: null, formattedSale: '$4.99', formattedRegular: null, formattedPerCredit: '2.0¢ per credit', formattedSaving: null, ctaPrice: '$4.99' },
-        pro: { displayAmountMinor: 999, regularMinor: null, formattedSale: '$9.99', formattedRegular: null, formattedPerCredit: '1.67¢ per credit', formattedSaving: null, ctaPrice: '$9.99' },
-        elite: { displayAmountMinor: 1999, regularMinor: null, formattedSale: '$19.99', formattedRegular: null, formattedPerCredit: '0.67¢ per credit', formattedSaving: null, ctaPrice: '$19.99' },
-        limited: { displayAmountMinor: 4999, regularMinor: null, formattedSale: '$49.99', formattedRegular: null, formattedPerCredit: '0.05¢ per credit', formattedSaving: null, formattedSavingLanding: null, formattedSavingApp: null, ctaPrice: '$49.99', buttonText: 'View VIP Bundle' }
-    };
-    var displayCatalog = {};
-    Object.keys(PRICING_CATALOG).forEach(function (planId) {
-        var usdPrice = USD_DISPLAY_PRICES[planId];
-        if (!usdPrice) throw new Error('A fixed USD display price is missing for ' + planId + '.');
-        var plan = PRICING_CATALOG[planId];
-        displayCatalog[planId] = {
-            ...plan,
-            prices: { ...plan.prices, USD: usdPrice }
-        };
-    });
+    var displayCatalog = PRICING_CATALOG;
     var currentCurrency = DEFAULT_CURRENCY;
     var listeners = [];
     var paymentConfigPromise = null;
     var paymentAvailability = 'checking';
 
-    function safeGetStorage(key) {
-        try {
-            if (typeof window !== 'undefined' && window.localStorage) {
-                return window.localStorage.getItem(key);
-            }
-        } catch (_) {}
-        return null;
-    }
-
-    function safeSetStorage(key, val) {
-        try {
-            if (typeof window !== 'undefined' && window.localStorage) {
-                window.localStorage.setItem(key, val);
-            }
-        } catch (_) {}
-    }
-
     function canonicalize(curr) {
-        if (!curr || typeof curr !== 'string') return DEFAULT_CURRENCY;
-        var normalized = curr.trim().toUpperCase();
-        if (SUPPORTED_CURRENCIES.indexOf(normalized) !== -1) return normalized;
+        // Old saved preferences or shared URLs must not switch plans to USD.
         return DEFAULT_CURRENCY;
     }
 
@@ -758,9 +721,7 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
     function getPlanPriceNumber(planId, curr) {
         var pricing = getPlanPricing(planId, curr);
         if (!pricing) return null;
-        var amountMinor = canonicalize(curr || currentCurrency) === 'USD'
-            ? pricing.displayAmountMinor
-            : pricing.amountMinor;
+        var amountMinor = pricing.amountMinor;
         return Number.isInteger(amountMinor) ? amountMinor / 100 : null;
     }
 
@@ -819,12 +780,9 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
     function updateCurrencyDisclosure() {
         if (typeof document === 'undefined') return;
         var inrStatus = paymentAvailabilityDisclosure();
-        var message = currentCurrency === 'USD'
-            ? 'Fixed USD prices are for display only. USD payments are unavailable. ' + inrStatus
-            : inrStatus;
         ['pricingCurrencyDisclosure', 'appPricingCurrencyDisclosure'].forEach(function (id) {
             var disclosure = document.getElementById(id);
-            if (disclosure) disclosure.textContent = message;
+            if (disclosure) disclosure.textContent = inrStatus;
         });
     }
 
@@ -870,20 +828,7 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
             var planId = el.getAttribute('data-plan');
             var role = el.getAttribute('data-price-role');
             var pricing = getPlanPricing(planId, currentCurrency);
-            if (!pricing) {
-                if (currentCurrency === 'USD') {
-                    var unavailableLabel = 'USD price unavailable';
-                    if (role === 'sale' || role === 'per-credit') el.textContent = unavailableLabel;
-                    if (role === 'regular' || role === 'saving') {
-                        el.textContent = '';
-                        el.hidden = true;
-                        el.style.display = 'none';
-                    }
-                    if (role === 'button-price') el.textContent = unavailableLabel;
-                    if (role === 'button-text') el.textContent = unavailableLabel;
-                }
-                continue;
-            }
+            if (!pricing) continue;
 
             if (role === 'sale') {
                 el.textContent = pricing.formattedSale;
@@ -919,14 +864,10 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
             var rPlan = radio.value;
             var rPricing = getPlanPricing(rPlan, currentCurrency);
             if (rPricing) {
-                var radioAmountMinor = currentCurrency === 'USD' ? rPricing.displayAmountMinor : rPricing.amountMinor;
+                var radioAmountMinor = rPricing.amountMinor;
                 if (Number.isInteger(radioAmountMinor)) radio.setAttribute('data-price', (radioAmountMinor / 100).toFixed(2));
                 else radio.removeAttribute('data-price');
                 radio.setAttribute('data-price-formatted', rPricing.formattedSale);
-                radio.setAttribute('data-currency', currentCurrency);
-            } else if (currentCurrency === 'USD') {
-                radio.removeAttribute('data-price');
-                radio.setAttribute('data-price-formatted', 'USD price unavailable');
                 radio.setAttribute('data-currency', currentCurrency);
             }
         }
@@ -949,8 +890,6 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
     function setCurrency(newCurrency) {
         var valid = canonicalize(newCurrency);
         currentCurrency = valid;
-        safeSetStorage(STORAGE_KEY, valid);
-
         updateToggleButtonStates();
         updatePricingDisplay();
         updateCurrencyDisclosure();
@@ -984,9 +923,7 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
     }
 
     function init() {
-        var saved = safeGetStorage(STORAGE_KEY);
-        var initial = canonicalize(saved || DEFAULT_CURRENCY);
-        currentCurrency = initial;
+        currentCurrency = DEFAULT_CURRENCY;
         bindCurrencyButtons();
         updatePricingDisplay();
         updateCurrencyDisclosure();
@@ -1010,7 +947,7 @@ window.WINGMAN_CONFIG = window.WINGMAN_CONFIG || {
         catalog: displayCatalog,
         supportedCurrencies: SUPPORTED_CURRENCIES,
         defaultCurrency: DEFAULT_CURRENCY,
-        storageKey: STORAGE_KEY,
+        storageKey: pricingSource.STORAGE_KEY,
         init: init
     };
 

@@ -8,7 +8,7 @@
  *
  * NOTE ON CURRENCY COMPLIANCE:
  * - INR prices below are the owner-approved package prices.
- * - Fixed USD presentation values live in config.js and are never used as checkout amounts.
+ * - Public plan cards display the owner-approved INR prices only.
  * - Razorpay collection remains INR-only.
  * - Integer minor units are mandatory on the backend:
  *     USD: cents (1 USD = 100 cents)
