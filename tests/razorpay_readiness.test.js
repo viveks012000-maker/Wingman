@@ -112,7 +112,7 @@ async function main() {
             assert.equal(await page.evaluate(() => window.__landingConsentVisible), false, 'the public home page must not ask for age or Terms consent before sign-in');
             await page.getByRole('link', { name: /Explore the Tools/ }).click();
             await page.waitForURL('**/app.html');
-            await page.waitForFunction(() => document.querySelector('[data-plan="limited"][data-price-role="sale"]').textContent === '$49.99');
+            await page.waitForFunction(() => document.querySelector('[data-plan="limited"][data-price-role="sale"]').textContent === '₹4,499');
             assert.equal(
                 (await page.locator('input[name="pricing_tier"][value="limited"]').locator('xpath=..').locator('div.absolute').first().innerText()).trim(),
                 'LIMITED TIME'
