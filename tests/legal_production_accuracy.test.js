@@ -38,7 +38,7 @@ assert.ok(!/https:\/\/fonts\.googleapis\.com\/css2\?family=/.test(privacy), 'pri
 // Verified owner-provided merchant facts, consistently rendered without JavaScript.
 for (const html of allHtml) {
  assert.ok(!/Pooja|Haridwar|Uttarakhand/.test(html), 'stale identity must be absent');
- assert.ok(html.includes('Naresh Kumar') && html.includes('Business type: Individual'), 'merchant and business type required');
+ assert.ok(html.includes('Sumit Kumar') && html.includes('Business type: Individual'), 'merchant and business type required');
  assert.ok(html.includes('Ward No. 6, Sadulpur, Churu, Rajasthan, India – 331023'), 'exact verified address required');
  assert.ok(html.includes('+91 9079666632') && html.includes('tel:+919079666632'), 'consistent callable support number required');
  assert.ok(html.includes('support.mywingman@gmail.com'), 'verified support email required');
@@ -88,6 +88,6 @@ assert.ok(refund.includes('<link rel="canonical" href="https://mywingmanapp.com/
 assert.ok(index.includes('application/ld+json'), 'Index must have JSON-LD structured data');
 assert.ok(index.includes('"@type": "WebSite"'), 'JSON-LD must include WebSite');
 assert.ok(index.includes('"@type": "WebApplication"'), 'JSON-LD must include WebApplication');
-assert.ok(index.includes('"name": "Naresh Kumar"'), 'JSON-LD publisher must reflect verified operator');
+assert.ok(index.includes('"name": "Sumit Kumar"'), 'JSON-LD publisher must reflect verified operator');
 
 console.log('✔ Production legal/privacy/SEO accuracy guard passed.');
