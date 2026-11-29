@@ -66,7 +66,10 @@
         const planAllowed = paymentConfig.enabled && paymentConfig.availablePlanIds.includes(selectedPlanId());
         if (button) {
             button.disabled = !paymentConfig.enabled || busy || !currencyAllowed || !planAllowed;
-            if (button.style) button.style.cursor = button.disabled ? 'not-allowed' : 'pointer';
+            if (button.classList && typeof button.classList.toggle === 'function') {
+                button.classList.toggle('cursor-not-allowed', button.disabled);
+                button.classList.toggle('cursor-pointer', !button.disabled);
+            }
             button.setAttribute && button.setAttribute('aria-disabled', String(button.disabled));
         }
         if (text) {
