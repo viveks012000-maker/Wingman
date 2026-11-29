@@ -64,7 +64,11 @@
         const currency = window.wingmanCurrency ? window.wingmanCurrency.getCurrency() : 'INR';
         const currencyAllowed = paymentConfig.enabled && currency === paymentConfig.currency;
         const planAllowed = paymentConfig.enabled && paymentConfig.availablePlanIds.includes(selectedPlanId());
-        if (button) { button.disabled = !paymentConfig.enabled || busy || !currencyAllowed || !planAllowed; button.setAttribute && button.setAttribute('aria-disabled', String(button.disabled)); }
+        if (button) {
+            button.disabled = !paymentConfig.enabled || busy || !currencyAllowed || !planAllowed;
+            if (button.style) button.style.cursor = button.disabled ? 'not-allowed' : 'pointer';
+            button.setAttribute && button.setAttribute('aria-disabled', String(button.disabled));
+        }
         if (text) {
             if (!paymentConfig.enabled) text.textContent = 'Purchasing not yet enabled';
             else if (busy) text.textContent = 'Preparing secure checkout…';
