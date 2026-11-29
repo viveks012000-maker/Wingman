@@ -40,6 +40,7 @@ const configJsContent = fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8').re
 const appJsContent = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').replace(/\r\n/g, '\n');
 const indexHtmlContent = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const appHtmlContent = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const aboutHtmlContent = fs.readFileSync(path.join(ROOT, 'about.html'), 'utf8').replace(/\r\n/g, '\n');
 const sharedCatalogContent = fs.readFileSync(path.join(ROOT, 'pricing-catalog.js'), 'utf8');
 const nodeCatalogWrapperContent = fs.readFileSync(path.join(ROOT, 'config', 'pricingCatalog.js'), 'utf8');
 const pagesBuildContent = fs.readFileSync(path.join(ROOT, 'scripts', 'build-netlify-dist.js'), 'utf8');
@@ -228,6 +229,10 @@ async function runPricingTests() {
         assert.ok(appHtmlContent.includes('id="appPricingCurrencyDisclosure"'));
         assert.doesNotMatch(appHtmlContent, /data-currency="USD"|\$4\.99|\$9\.99|\$19\.99|\$49\.99/);
         assert.match(appHtmlContent, /Explore one-time INR credit packs/);
+    });
+
+    test('About merchant support card heading stays compact against global heading styles', () => {
+        assert.match(aboutHtmlContent, /<section class="[^\"]*max-w-xl[^\"]*">\s*<h2 class="text-sm[^\"]*" style="font-size:0\.875rem!important;line-height:1\.25rem!important;">Merchant and customer support<\/h2>/);
     });
 
     test('Plan display remains INR-only even when a URL or saved preference requests USD', () => {
