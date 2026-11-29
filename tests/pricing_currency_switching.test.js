@@ -235,6 +235,10 @@ async function runPricingTests() {
         assert.match(aboutHtmlContent, /<section class="[^\"]*max-w-xl[^\"]*">\s*<h2 class="text-sm[^\"]*" style="font-size:0\.875rem!important;line-height:1\.25rem!important;">Merchant and customer support<\/h2>/);
     });
 
+    test('Homepage merchant support card stays compact on desktop and mobile', () => {
+        assert.match(indexHtmlContent, /<section class="w-full max-w-3xl mx-auto[^\"]*p-4 sm:p-5[^\"]*text-sm">\s*<h2 class="text-sm[^\"]*" style="font-size:0\.875rem!important;line-height:1\.25rem!important;">Merchant and customer support<\/h2>/);
+    });
+
     test('Plan display remains INR-only even when a URL or saved preference requests USD', () => {
         assert.match(configJsContent, /var SUPPORTED_CURRENCIES = \['INR'\]/);
         assert.match(configJsContent, /function canonicalize\(curr\)\s*\{\s*\/\/ Old saved preferences or shared URLs must not switch plans to USD\.\s*return DEFAULT_CURRENCY;/);
